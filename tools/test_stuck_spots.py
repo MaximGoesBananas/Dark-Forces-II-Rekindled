@@ -1,4 +1,4 @@
-"""Check precise campaign removals, including old saves and reused slots.
+"""Check precise campaign removals, including old saves and reused slots, and that hidden walkers cannot act.
 
 Run in WSL: python3 tools/test_stuck_spots.py ~/src/OpenJKDF2
 The walk-out scenario is documented in DEVELOPING.md.
@@ -21,6 +21,13 @@ assert "    jkRpg_RemoveCargoLiftOfficer();" in source
 start = source.index("static void jkRpg_ThinTowerBacta(void)")
 bacta = source[start:source.index("\n}", start) + 2]
 assert "    jkRpg_ThinTowerBacta();" in source
+start = source.index("#define RPG_MISSION6_MAP")
+walkers = "\n" + source[start:source.index("\n}", source.index("static void jkRpg_RetireCourtyardWalkers(void)")) + 2]
+assert "    jkRpg_RetireCourtyardWalkers();" in source
+# The AI list must skip a block whose mode is disabled: that is what keeps a hidden walker from firing.
+ai = (Path(sys.argv[1]) / "src/AI/sithAI.c").read_text()
+process = ai[ai.index("void sithAI_Process()"):ai.index("void sithAI_InstinctUpdate(")]
+assert process.count("(actor->flags & (SITHAI_MODE_DISABLED|SITHAI_MODE_SLEEPING)) == 0") == 2
 start = source.index("static void jkRpg_ThinTempleDragons(void)")
 dragons = source[start:source.index("\n}", start) + 2]
 assert "    jkRpg_ThinTempleDragons();" in source
@@ -35,6 +42,8 @@ harness = r'''
 #define SITH_THING_ACTOR 2
 #define SITH_TF_DEAD 1
 #define SITH_TF_DESTROYED 2
+#define SITH_TF_DISABLED 4
+#define SITHAI_MODE_DISABLED 0x2000
 #define SITHAI_MODE_ACTIVE 4
 #define SITHAI_MODE_ATTACKING 8
 typedef double flex_t;
@@ -78,7 +87,30 @@ static void reservoir(void) {
     world.aThings[115]=(SithThing){.type=SITH_THING_ACTOR,.guid=115,.pTemplate=&melee,
         .position={20.214664,1.461402,-4.496383},.actorParams={60}};
 }
+static void walkers(void) {
+    static SithThing atst={.aName="iatst"};
+    static struct { int flags; } ai[3];
+    const int ids[3]={107,256,91};
+    reset(); world.map_jkl_fname="06bbarons.jkl";
+    for(int i=0;i<3;i++){ ai[i].flags=SITHAI_MODE_ACTIVE|SITHAI_MODE_ATTACKING;
+        world.aThings[ids[i]]=(SithThing){.type=SITH_THING_ACTOR,.guid=ids[i],.pTemplate=&atst,.actor=(void*)&ai[i]}; }
+    jkRpg_RetireCourtyardWalkers();
+    // Both courtyard walkers are hidden and their AI cannot act, so they cannot fire unseen.
+    for(int i=0;i<2;i++) assert((world.aThings[ids[i]].flags&SITH_TF_DISABLED) && (ai[i].flags&SITHAI_MODE_DISABLED));
+    assert(!world.aThings[91].flags && !(ai[2].flags&SITHAI_MODE_DISABLED)); // the kept walkers fight
+    ai[0].flags=SITHAI_MODE_ACTIVE; jkRpg_RetireCourtyardWalkers(); // an old save: already hidden, AI live
+    assert(ai[0].flags&SITHAI_MODE_DISABLED);
+    world.aThings[256].actor=0; jkRpg_RetireCourtyardWalkers(); // no AI block: no crash
+    ai[1].flags=0; world.aThings[256].actor=(void*)&ai[1]; world.aThings[256].flags=SITH_TF_DEAD;
+    jkRpg_RetireCourtyardWalkers(); assert(!ai[1].flags); // a dead walker stays as it is
+    world.aThings[256].flags=0; world.map_jkl_fname="06abarons.jkl";
+    jkRpg_RetireCourtyardWalkers(); assert(!ai[1].flags);
+    world.map_jkl_fname="06bbarons.jkl"; world.aThings[256].guid+=65536;
+    jkRpg_RetireCourtyardWalkers(); assert(!ai[1].flags); // reused slot
+    sithWorld_g_pCurrentWorld=0; jkRpg_RetireCourtyardWalkers();
+}
 int main(void) {
+    walkers();
     static SithThing dragon={.aName="kelldragon"};
     reset(); world.map_jkl_fname="19b.jkl";
     world.aThings[14]=(SithThing){.type=SITH_THING_ACTOR,.guid=14,.pTemplate=&dragon,.actorParams={500}};
@@ -191,8 +223,8 @@ int main(void) {
 '''
 with tempfile.TemporaryDirectory(prefix="jk-stuck-check-") as tmp:
     path = Path(tmp)
-    (path / "check.c").write_text(harness + function + encounter + cargo + bacta + dragons + checks)
+    (path / "check.c").write_text(harness + function + encounter + cargo + bacta + dragons + walkers + checks)
     subprocess.run(["cc", "-std=c99", "-Wall", "-Werror", str(path / "check.c"),
                     "-o", str(path / "check")], check=True)
     subprocess.run([str(path / "check")], check=True)
-print("Crate/encounter removal: fresh placement, old saves, remaining guard, repeat calls and exclusions passed")
+print("Crate/encounter/walker removal: fresh placement, old saves, remaining guard, repeat calls and exclusions passed")

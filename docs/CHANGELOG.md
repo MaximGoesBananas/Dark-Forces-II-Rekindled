@@ -1,5 +1,9 @@
 # Updates
 
+## 1.3
+
+- Fixed an invisible AT-ST
+
 ## 1.2
 
 - Added mouse button bindings

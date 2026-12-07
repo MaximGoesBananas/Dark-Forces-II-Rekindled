@@ -3848,10 +3848,10 @@ index c0f4afee..bdd252e7 100644
      if ( g_sithMode == 5 )
 diff --git a/src/Main/jkRpg.c b/src/Main/jkRpg.c
 new file mode 100644
-index 00000000..5a5d0905
+index 00000000..5bfe3451
 --- /dev/null
 +++ b/src/Main/jkRpg.c
-@@ -0,0 +1,3599 @@
+@@ -0,0 +1,3603 @@
 +#include "jkRpg.h"
 +#include "jkRpgInternal.h"
 +
@@ -5954,8 +5954,10 @@ index 00000000..5a5d0905
 +// Mission 6 had five walkers, too many for its difficulty. The two courtyard patrols are taken out
 +// of the mission on fresh and loaded worlds. They are disabled rather than destroyed: the level's
 +// hide and patrol scripts keep their thing numbers, which a destroyed thing would hand to something
-+// new. A disabled thing neither moves, fires, collides, takes damage nor draws. The other three
-+// walkers carry the removed XP (jkRpg_WalkerXp).
++// new. A disabled thing neither moves, collides, takes damage nor draws. The AI list runs apart from
++// the thing loop and ignores that flag, so the walker's AI is disabled as well: without it the
++// invisible walker still aims and fires. The other three walkers carry the removed XP
++// (jkRpg_WalkerXp).
 +#define RPG_MISSION6_MAP "06bbarons.jkl"
 +static void jkRpg_RetireCourtyardWalkers(void)
 +{
@@ -5966,8 +5968,10 @@ index 00000000..5a5d0905
 +        if (world->numThingsLoaded <= guids[i]) continue;
 +        SithThing* walker = &world->aThings[guids[i]];
 +        if (walker->type == SITH_THING_ACTOR && walker->guid == guids[i] && walker->pTemplate
-+            && !__strcmpi(walker->pTemplate->aName, "iatst") && !(walker->flags & (SITH_TF_DEAD | SITH_TF_DESTROYED)))
++            && !__strcmpi(walker->pTemplate->aName, "iatst") && !(walker->flags & (SITH_TF_DEAD | SITH_TF_DESTROYED))) {
 +            walker->flags |= SITH_TF_DISABLED;
++            if (walker->actor) walker->actor->flags |= SITHAI_MODE_DISABLED;
++        }
 +    }
 +}
 +

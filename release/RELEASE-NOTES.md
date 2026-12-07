@@ -1,1 +1,1 @@
-Added mouse button bindings
+Fixed an invisible AT-ST
