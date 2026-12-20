@@ -1,5 +1,9 @@
 # Updates
 
+## 1.3.1
+
+- Small fixes
+
 ## 1.3
 
 - Fixed an invisible AT-ST

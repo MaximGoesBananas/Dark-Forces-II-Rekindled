@@ -46,13 +46,17 @@ int main() {
     for flags in ([], ["-DRPG_DEVELOPMENT_REPORTS=1"]):
         subprocess.run(["c++", *flags, str(cpp), "-o", str(exe)], check=True)
         subprocess.run([str(exe)], check=True)
-    validate_release_engine(b"ordinary release")
-    try:
-        validate_release_engine(b"executable\0Jedi Knight RPG location report v1\0")
-    except RuntimeError:
-        pass
-    else:
-        raise AssertionError("Development executable accepted for release")
+    label = "v1.3.1\0".encode("utf-16-le")
+    validate_release_engine(b"ordinary release" + label, "1.3.1")
+    for data, message in ((b"executable\0Jedi Knight RPG location report v1\0" + label, "Development executable"),
+                          (b"ordinary release" + label, "Different menu version"),
+                          (b"ordinary release" + "v1.3.10\0".encode("utf-16-le"), "Longer menu version")):
+        try:
+            validate_release_engine(data, "1.3.1" if message != "Different menu version" else "1.4")
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError(message + " accepted for release")
     cpp.write_text("#include <png.h>\n#include <stdio.h>\n#include <stdint.h>\n#include <assert.h>\n" + function + r'''
 int main(int argc, char** argv) {
     uint8_t pixels[18]={255,0,0, 0,255,0, 0,0,255, 255,255,255, 32,64,128, 0,0,0};

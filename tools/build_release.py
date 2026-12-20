@@ -44,9 +44,12 @@ def put(archive, name, data):
     archive.writestr(entry, data)
 
 
-def validate_release_engine(data):
+def validate_release_engine(data, version):
     if b"Jedi Knight RPG location report v1" in data:
         raise RuntimeError("Development reports must not ship. Run tools/build_engine.sh --release first.")
+    # The main menu shows a fixed version label (src/Gui/jkGUIMain.c); it must match the release.
+    if ("v" + version + "\0").encode("utf-16-le") not in data:
+        raise RuntimeError(f"The engine's main menu label is not v{version}. Update jkGUIMain.c and rebuild.")
 
 
 def source_archive(engine, output):
@@ -108,7 +111,7 @@ def main():
     files = {name: (args.runtime / name).read_bytes() for name in RUNTIME}
     # Package the public build, never the maintainer's installed development executable.
     files["openjkdf2-64.exe"] = (args.engine / "build_win64/openjkdf2-64.exe-6.0").read_bytes()
-    validate_release_engine(files["openjkdf2-64.exe"])
+    validate_release_engine(files["openjkdf2-64.exe"], args.version)
     for path in sorted((PROJECT / "art").glob("*.bmp")):
         files["art/" + path.name] = path.read_bytes()
     sky = PROJECT / "jkgm/materials/rekindled-sky"

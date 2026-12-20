@@ -2604,7 +2604,7 @@ index 5939e276..0eab05c3 100644
      jkGuiRend_MenuSetEscapeKeyShortcutElement(&jkGuiKeyboard_menu, &jkGuiKeyboard_aElements[16]);
      jkGuiRend_ElementSetClickShortcutScancode(&jkGuiKeyboard_aElements[13], VK_INSERT);
 diff --git a/src/Gui/jkGUIMain.c b/src/Gui/jkGUIMain.c
-index 8523f875..acd40790 100644
+index 8523f875..316b74c7 100644
 --- a/src/Gui/jkGUIMain.c
 +++ b/src/Gui/jkGUIMain.c
 @@ -133,14 +133,39 @@ void jkGuiMain_Show()
@@ -2615,7 +2615,7 @@ index 8523f875..acd40790 100644
 -    jkGuiMain_elements[9].wstr = openjkdf2_waReleaseCommitShort;
 +    // RPG: the mod's version in place of the engine version and build code (two small lines)
 +    jkGuiMain_elements[8].wstr = (char16_t*)u"Rekindled";
-+    jkGuiMain_elements[9].wstr = (char16_t*)u"v1.2";
++    jkGuiMain_elements[9].wstr = (char16_t*)u"v1.3.1";
 +    jkGuiMain_elements[1].bIsVisible = 0; // RPG: no multiplayer
 +    jkGuiMain_elements[3].bIsVisible = 0; // RPG: no player screen (the profile is chosen automatically)
 +#ifdef QOL_IMPROVEMENTS
