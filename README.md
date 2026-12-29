@@ -76,7 +76,9 @@ Star Wars Jedi Knight: Dark Forces II **Rekindled** refreshes the single-player 
 
 - **Auto-save feature, and quick loading for manual quick-saves**
 
-- **Level fixes that prevent getting stuck**
+- **Third-person camera and lightsaber movement fixes**
+
+- **Level fixes that prevent getting stuck**, including the AT-ST door in level 19
 
 - **Controller support for gameplay, menus, and upgrades** (full playthrough not yet tested)
 

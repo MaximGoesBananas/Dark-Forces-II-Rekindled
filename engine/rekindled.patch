@@ -1855,8 +1855,37 @@ index dfa4d060..3c8c0477 100644
  void rdMaterial_Free(rdMaterial *pMaterial);
  void rdMaterial_FreeEntry(rdMaterial* pMaterial);
  int rdMaterial_EnsureData(rdMaterial* material);
+diff --git a/src/Engine/sithCamera.c b/src/Engine/sithCamera.c
+index c86be76b..4d005718 100644
+--- a/src/Engine/sithCamera.c
++++ b/src/Engine/sithCamera.c
+@@ -4,6 +4,7 @@
+ #include "World/sithThing.h"
+ #include "World/sithWorld.h"
+ #include "World/jkPlayer.h"
++#include "Main/jkRpg.h"
+ #include "Engine/sithCollision.h"
+ #include "Primitives/rdMath.h"
+ #include "Primitives/rdVector.h"
+@@ -349,7 +350,15 @@ void sithCamera_Update(SithCamera *pCamera)
+ 
+             rdMatrix_PreTranslate34(&out, &sithCamera_trans);
+             rdMatrix_PreTranslate34(&pCamera->orient, &pCamera->offset);
+-            rdMatrix_LookAt(&pCamera->orient, &pCamera->orient.scale, &out.scale, 0.0);
++            if (jkRpg_IsActive(focusThing))
++            {
++                // The raised chase camera looks past vertical when aiming down.
++                // Keep the player's right axis so the view cannot roll over there.
++                rdVector_Sub3(&pCamera->orient.lvec, &out.scale, &pCamera->orient.scale);
++                rdMatrix_Normalize34(&pCamera->orient);
++            }
++            else
++                rdMatrix_LookAt(&pCamera->orient, &pCamera->orient.scale, &out.scale, 0.0);
+             pCamera->sector = sithCamera_SearchSectorInRadius(0, pCamera->sector, &v84, &pCamera->orient.scale, 0.02, RAYCAST_2000 | RAYCAST_200);
+             break;
+         case 32:
 diff --git a/src/Engine/sithCollision.c b/src/Engine/sithCollision.c
-index a001649e..e239b869 100644
+index a001649e..dd02ae3b 100644
 --- a/src/Engine/sithCollision.c
 +++ b/src/Engine/sithCollision.c
 @@ -10,6 +10,7 @@
@@ -1867,7 +1896,17 @@ index a001649e..e239b869 100644
  #include "Gameplay/sithTime.h"
  #include "Engine/sithPhysics.h"
  #include "Engine/sithCamera.h"
-@@ -585,7 +586,7 @@ void sithCollision_FallHurt(SithThing *thing, flex_t vel)
+@@ -272,7 +273,8 @@ flex_t sithCollision_SearchForThingCollisions(SithSector *pSector, SithThing *pT
+                                 {
+ LABEL_41:
+                                     v19 = sithIntersect_CheckSphereThingIntersection(v8, startPos, moveNorm, moveDist, radius, v7, searchFlags, &v23, &senderMesh, &a10, &a11);
+-                                    if ( v19 )
++                                    if (v19 && !(v8 && (searchFlags & RAYCAST_40) && moveNorm->z > 0
++                                        && jkRpg_IsTempleDoorWalker(v8, v7)))
+                                     {
+                                         v21 = a10;
+                                         v22 = sithCollision_aNumStackCollisions[sithCollision_searchStackIdx];
+@@ -585,7 +587,7 @@ void sithCollision_FallHurt(SithThing *thing, flex_t vel)
  {
      flex_d_t v2; // st7
  
@@ -1876,7 +1915,7 @@ index a001649e..e239b869 100644
      if ( v2 > 1.0 )
      {
          sithSoundClass_PlayModeRandom(thing, SITH_SC_HITDAMAGED);
-@@ -1057,7 +1058,6 @@ int sithCollision_CollideHurt(SithThing *pThing, rdVector3 *pHitNorm, flex_t col
+@@ -1057,7 +1059,6 @@ int sithCollision_CollideHurt(SithThing *pThing, rdVector3 *pHitNorm, flex_t col
      flex_d_t v33; // st5
      flex_d_t v35; // st7
      flex_d_t v36; // st7
@@ -1884,7 +1923,7 @@ index a001649e..e239b869 100644
      flex_d_t v40; // st7
      flex_t v43; // [esp+8h] [ebp-4h]
      flex_t a1a; // [esp+10h] [ebp+4h]
-@@ -1119,12 +1119,19 @@ int sithCollision_CollideHurt(SithThing *pThing, rdVector3 *pHitNorm, flex_t col
+@@ -1119,12 +1120,19 @@ int sithCollision_CollideHurt(SithThing *pThing, rdVector3 *pHitNorm, flex_t col
              rdVector_ScaleAdd3Acc(&pThing->physicsParams.vel, pHitNorm, v36);
              if ( !a4 && v35 > 2.5 )
              {
@@ -2604,7 +2643,7 @@ index 5939e276..0eab05c3 100644
      jkGuiRend_MenuSetEscapeKeyShortcutElement(&jkGuiKeyboard_menu, &jkGuiKeyboard_aElements[16]);
      jkGuiRend_ElementSetClickShortcutScancode(&jkGuiKeyboard_aElements[13], VK_INSERT);
 diff --git a/src/Gui/jkGUIMain.c b/src/Gui/jkGUIMain.c
-index 8523f875..316b74c7 100644
+index 8523f875..966c6fc4 100644
 --- a/src/Gui/jkGUIMain.c
 +++ b/src/Gui/jkGUIMain.c
 @@ -133,14 +133,39 @@ void jkGuiMain_Show()
@@ -2615,7 +2654,7 @@ index 8523f875..316b74c7 100644
 -    jkGuiMain_elements[9].wstr = openjkdf2_waReleaseCommitShort;
 +    // RPG: the mod's version in place of the engine version and build code (two small lines)
 +    jkGuiMain_elements[8].wstr = (char16_t*)u"Rekindled";
-+    jkGuiMain_elements[9].wstr = (char16_t*)u"v1.3.1";
++    jkGuiMain_elements[9].wstr = (char16_t*)u"v1.4";
 +    jkGuiMain_elements[1].bIsVisible = 0; // RPG: no multiplayer
 +    jkGuiMain_elements[3].bIsVisible = 0; // RPG: no player screen (the profile is chosen automatically)
 +#ifdef QOL_IMPROVEMENTS
@@ -3848,10 +3887,10 @@ index c0f4afee..bdd252e7 100644
      if ( g_sithMode == 5 )
 diff --git a/src/Main/jkRpg.c b/src/Main/jkRpg.c
 new file mode 100644
-index 00000000..5bfe3451
+index 00000000..758be40a
 --- /dev/null
 +++ b/src/Main/jkRpg.c
-@@ -0,0 +1,3603 @@
+@@ -0,0 +1,3616 @@
 +#include "jkRpg.h"
 +#include "jkRpgInternal.h"
 +
@@ -4819,6 +4858,19 @@ index 00000000..5bfe3451
 +        stdPlatform_Printf("RPG valley guard: %d guid=%d sector=%d %.4f %.4f %.4f\n",
 +            added + 1, trooper->guid, sector->id, pos.x, pos.y, pos.z);
 +    }
++}
++
++// The mission 19 airlock only tries to open its outer door once. The AT-ST
++// can stand flush against it and stall its upward travel, even across saves.
++int jkRpg_IsTempleDoorWalker(const SithThing* door, const SithThing* walker)
++{
++    SithWorld* world = sithWorld_g_pCurrentWorld;
++    return door->idx == 80 && door->guid == 80 && walker->idx == 101 && walker->guid == 101
++        && door->moveType == SITH_MT_PATH && door->goalframe == 1
++        && walker->type == SITH_THING_ACTOR && !Main_bMotsCompat && !sithNet_isMulti
++        && world && !__strcmpi(world->map_jkl_fname, "19b.jkl")
++        && door->pTemplate && !__strcmpi(door->pTemplate->aName, "14d13x10")
++        && walker->pTemplate && !__strcmpi(walker->pTemplate->aName, "jatst");
 +}
 +
 +// This door concealed the now-disabled endless reinforcement tunnel. Frame 1 is closed.
@@ -7457,10 +7509,10 @@ index 00000000..5bfe3451
 +}
 diff --git a/src/Main/jkRpg.h b/src/Main/jkRpg.h
 new file mode 100644
-index 00000000..3654d168
+index 00000000..787c0eca
 --- /dev/null
 +++ b/src/Main/jkRpg.h
-@@ -0,0 +1,119 @@
+@@ -0,0 +1,120 @@
 +#ifndef _JKRPG_H
 +#define _JKRPG_H
 +
@@ -7578,6 +7630,7 @@ index 00000000..3654d168
 +void jkRpg_FreeOutfits(void);
 +
 +int jkRpg_PathFrame(SithThing* thing, int frame);
++int jkRpg_IsTempleDoorWalker(const SithThing* door, const SithThing* walker);
 +
 +#endif // _JKRPG_H
 diff --git a/src/Main/jkRpgCrash.c b/src/Main/jkRpgCrash.c
@@ -10184,10 +10237,10 @@ index 00000000..f67f7957
 +}
 diff --git a/src/Main/jkRpgWeapons.c b/src/Main/jkRpgWeapons.c
 new file mode 100644
-index 00000000..dc5bc908
+index 00000000..9e8f32ec
 --- /dev/null
 +++ b/src/Main/jkRpgWeapons.c
-@@ -0,0 +1,1289 @@
+@@ -0,0 +1,1291 @@
 +#include "jkRpg.h"
 +#include "jkRpgInternal.h"
 +
@@ -10974,7 +11027,7 @@ index 00000000..dc5bc908
 +// Blend a saber pose in or out in one camera view: the first-person model (0) or the body (1).
 +// Pose 0 is the wind-up: the heavy swing played slowly to its raised frame as the charge
 +// completes, then held. Pose 1 is the guard, held on one frame of the block reaction.
-+// Poses outrank the stock block reaction (priority 2/4), which would otherwise cover them after
++// The saber arm outranks the stock block reaction (priority 2/4), which would otherwise cover it after
 +// every blocked bolt; when a pose fades out, the stock swing beneath it takes over.
 +static void jkRpg_SaberPoseView(SithThing* p, int pose, int view, int on)
 +{
@@ -10984,7 +11037,9 @@ index 00000000..dc5bc908
 +        sithPuppet_StopKey(puppet, *track, 0.15);
 +    *track = -1;
 +    rdKeyframe* key = on && puppet ? jkRpg_PoseKey(pose, view) : NULL;
-+    if (!key || (*track = sithPuppet_PlayKey(puppet, key, 3, 5, 0x14, 0)) < 0)
++    // Let locomotion drive the legs while the upper body holds the guard.
++    int lowPri = pose && view ? 0 : 3;
++    if (!key || (*track = sithPuppet_PlayKey(puppet, key, lowPri, 5, 0x14, 0)) < 0)
 +        return;
 +    puppet->aTracks[*track].playSpeed = 0.0; // fade in from the current pose
 +    rdPuppet_FadeInTrack(puppet, *track, 0.15);

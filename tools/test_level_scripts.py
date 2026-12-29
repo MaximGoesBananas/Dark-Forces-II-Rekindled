@@ -52,10 +52,23 @@ static int doorMoves;
 static void sithTrackThing_MoveToFrame(SithThing* t,int frame,double speed){doorMoves++;t->goalframe=frame;t->trackParams.flags=4;}
 """
 code += static_stub
-for name in ("int jkRpg_PathFrame(", "static void jkRpg_CloseValleyTunnel(", "static int jkRpg_IsScript(", "static int jkRpg_IsExplosiveCrate(", "static void jkRpg_WeakenOpeningRodian(", "#define RPG_REMOTE_PATIENCE", "SithThing* jkRpg_ScriptCreate("):
+for name in ("int jkRpg_IsTempleDoorWalker(", "int jkRpg_PathFrame(", "static void jkRpg_CloseValleyTunnel(", "static int jkRpg_IsScript(", "static int jkRpg_IsExplosiveCrate(", "static void jkRpg_WeakenOpeningRodian(", "#define RPG_REMOTE_PATIENCE", "SithThing* jkRpg_ScriptCreate("):
     code += function(name)
 code += r'''
 int main(void) {
+    SithThing blast={.aName="14d13x10"}, atst={.aName="jatst"};
+    SithThing gate={.idx=80,.guid=80,.moveType=SITH_MT_PATH,.goalframe=1,.pTemplate=&blast};
+    SithThing walker={.idx=101,.guid=101,.type=SITH_THING_ACTOR,.pTemplate=&atst};
+    assert(!jkRpg_IsTempleDoorWalker(&gate,&walker));
+    strcpy(world.map_jkl_fname,"19B.JKL");
+    assert(jkRpg_IsTempleDoorWalker(&gate,&walker));
+    assert(!jkRpg_IsTempleDoorWalker(&walker,&gate));
+    gate.goalframe=0; assert(!jkRpg_IsTempleDoorWalker(&gate,&walker)); gate.goalframe=1;
+    gate.guid=81; assert(!jkRpg_IsTempleDoorWalker(&gate,&walker)); gate.guid=80;
+    walker.guid+=65536; assert(!jkRpg_IsTempleDoorWalker(&gate,&walker)); walker.guid=101;
+    walker.type=0; assert(!jkRpg_IsTempleDoorWalker(&gate,&walker)); walker.type=SITH_THING_ACTOR;
+    walker.pTemplate=NULL; assert(!jkRpg_IsTempleDoorWalker(&gate,&walker)); walker.pTemplate=&atst;
+    sithNet_isMulti=1; assert(!jkRpg_IsTempleDoorWalker(&gate,&walker)); sithNet_isMulti=0;
     sithCogScript replace = {"00_REPLACEENEMY.COG"}, oops = {"14_oopstroop.cog"}, crate = {"actor_cr.cog"}, other = {"00_door.cog"};
     sithCog c = {&replace, SITH_MESSAGE_STARTUP};
     SithThing doorTemplate={.aName="4x4door"};

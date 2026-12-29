@@ -200,11 +200,12 @@ pose_checks = r"""
 int main(void) {
     rdPuppet pov = {0}, body = {0}; jkPlayerInfo info = {{&pov}}; SithThing p = {{&body}, &info};
     rdPuppet* views[2] = {&pov, &body};
-    // The guard plays in both views above the block reaction's priority, on its held frame.
+    // The guard overrides the block reaction on the saber arm. Only the body
+    // yields its lower-priority joints to the walking and running cycles.
     jkRpg_SaberPose(&p, 1, 1);
     for (int v = 0; v < 2; v++) {
         rdPuppetTrack* t = &views[v]->aTracks[jkRpg_aSaberTrack[2 + v]];
-        assert(t->keyframe == &keys[2 + v] && t->lowPri > 2 && t->highPri > 4 && t->field_124 == RPG_GUARD_FRAME && t->speed == 0);
+        assert(t->keyframe == &keys[2 + v] && t->lowPri == (v ? 0 : 3) && t->highPri > 4 && t->field_124 == RPG_GUARD_FRAME && t->speed == 0);
     }
     // A held pose is left alone.
     plays = 0; jkRpg_KeepPose(&p, 1, 0); assert(!plays);
@@ -226,6 +227,7 @@ int main(void) {
     // it never freezes an animation that took its old slot.
     memset(&pov, 0, sizeof pov); memset(&body, 0, sizeof body);
     jkRpg_SaberPose(&p, 0, 1); old = jkRpg_aSaberTrack[0];
+    assert(body.aTracks[jkRpg_aSaberTrack[1]].lowPri == 3);
     pov.aTracks[old] = (rdPuppetTrack){2, 2, 4, 1, 1, RPG_HEAVY_APEX + 1, &keys[4]};
     int was = jkRpg_aSaberTrack[0]; jkRpg_aSaberTrack[0] = old; jkRpg_HoldWindup(&p);
     assert(!(pov.aTracks[old].status & 0x10)); jkRpg_aSaberTrack[0] = was;

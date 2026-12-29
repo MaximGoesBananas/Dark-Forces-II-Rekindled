@@ -1,5 +1,9 @@
 # Updates
 
+## 1.4
+
+- Fixed the camera flip, the AT-ST door in level 19 and Kyle sliding while blocking.
+
 ## 1.3.1
 
 - Small fixes

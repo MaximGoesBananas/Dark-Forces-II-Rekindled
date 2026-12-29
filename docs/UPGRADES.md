@@ -506,6 +506,10 @@ Mission 6's tower squad, the stormtroopers gathered behind the stair hall's thir
 that rush out together, has at most eight instead of ten, including in saves where all
 ten are waiting. These troopers are created by the level script and were never part of
 the placed-enemy XP totals.
+
+In mission 19, the airlock door opens even if the AT-ST stands against it.
+This also works if you load a save with the door jammed.
+
 Normal Windows launches open no command window; `-console` enables it for debugging.
 If the game crashes, a short note in `rpg/reports/crash-log.txt` records where it broke and in
 which level; the file is trimmed so it stays under 32 KB.
@@ -544,6 +548,9 @@ older saves. Nearby civilians remain, and removal does not count as a kill.
 The Barons Hed supply alcove has an open walking route out: its lower right wooden
 crate is removed without an explosion. The repair also applies when loading an
 existing save. The remaining stacked crates, supplies and level geometry stay intact.
+
+The external camera keeps its orientation when you look straight down.
+Kyle can walk and run with his saber guard up without sliding across the floor.
 
 The chosen crosshair appears in first and third person. Third-person lightsaber use
 hides it; Off and existing first-person crosshair preferences still apply.
